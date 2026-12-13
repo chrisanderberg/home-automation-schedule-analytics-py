@@ -6,6 +6,30 @@ Monorepo layout:
 - `shared-logic/`: shared domain/storage logic used by both services
 - `data/`: sanitized local development fixtures only; production snapshots belong in internal object storage/artifact store, not git
 
+## Analytics framing
+
+The analytics/reporting layer is intended to infer what the user actually wants,
+not merely summarize what the active automation model happened to do.
+
+- Raw holding time is interpreted primarily as model behavior or occupancy:
+  it captures how long the system actually stayed in each state while a given
+  model was responsible.
+- User-initiated transitions are interpreted as corrective signals about
+  preference.
+- Sparse weekly bucket data is smoothed with KDE over cyclic time-of-week so
+  nearby buckets inform each other instead of producing brittle point estimates.
+- A continuous-time Markov chain (CTMC) is then estimated per
+  `(controlId, modelId, quarterIndex, clock, bucket)` from smoothed
+  holding-time and transition statistics.
+- The CTMC's expected time spent in each state, operationalized through its
+  stationary distribution, is treated as the preference estimate for that time
+  bucket.
+
+This project's core hypothesis is that different automation models for the same
+control may yield different raw time-in-state profiles, but once modeled as
+CTMCs, their stationary distributions should tend to converge toward the same
+underlying user preference for the same clock/time bucket.
+
 ## Run aggregation service
 
 ```bash
